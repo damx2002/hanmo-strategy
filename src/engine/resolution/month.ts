@@ -1,3 +1,5 @@
+import {buildWorks} from "../realm";
+import {orderedCities} from "../strategy";
 import type { GameState } from "../types";
 import { executeDelegatedCities } from "../delegation/execute";
 import { planAI } from "../aiPlan";
@@ -62,7 +64,7 @@ export function advanceMonthResolution(
     }
     const actor = r.factions[r.factionIndex];
     if (!r.cityIds.length)
-      r.cityIds = s.cities.filter((c) => c.ownerId === actor).map((c) => c.id);
+      r.cityIds = orderedCities(s,actor);
     if (
       !s.factions.some((f) => f.id === actor && f.active) ||
       r.cityIndex >= r.cityIds.length
@@ -123,7 +125,8 @@ export function advanceMonthResolution(
       }
     }
     let result;
-    if (["search", "hire", "reward", "appoint"].includes(action.type)) {
+    if(action.type==="works")result=buildWorks(s,id,action.work,actor);
+    else if (["search", "hire", "reward", "appoint"].includes(action.type)) {
       r.governed = true;
       result = personnelDispatch(
         s,

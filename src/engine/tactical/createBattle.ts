@@ -1,3 +1,4 @@
+import {modern,geography} from "../realm";
 import type { GameState, ActionResult } from "../types";
 import type { TacticalState, Unit, Side, TroopType } from "./types";
 import { T } from "./tacticalBalance";
@@ -27,7 +28,7 @@ export function splitUnits(
     effects: [],
   }));
 }
-export function createBattle(s: GameState, a: AttackOrder): TacticalState {
+export function createBattle(s: GameState, a: AttackOrder, enhanced=modern(s)): TacticalState {
   const source = s.cities.find((c) => c.id === a.cityId)!,
     target = s.cities.find((c) => c.id === a.targetId)!,
     officer = s.officers.find((o) => o.id === a.officerId)!,
@@ -40,6 +41,8 @@ export function createBattle(s: GameState, a: AttackOrder): TacticalState {
       if (x === 0 || y === 2) return "plain";
       const [r, next] = random(seed);
       seed = next;
+      if(enhanced&&geography(target)==="山隘"&&[2,4].includes(x))return r<.7?"hill":"forest";
+      if(enhanced&&geography(target)==="江港"&&y===3)return r<.6?"forest":"plain";
       return r < 0.2 ? "forest" : r < 0.35 ? "hill" : "plain";
     }),
   );
@@ -85,6 +88,7 @@ export function createBattle(s: GameState, a: AttackOrder): TacticalState {
           playerSide: "attacker" as const,
         }
       : {}),
+    ...(enhanced?{orders:{attacker:true,defender:true}}:{}),
     id: s.seed,
     sourceId: source.id,
     targetId: target.id,

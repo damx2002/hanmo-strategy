@@ -1,3 +1,5 @@
+import {arrivals,alliedBorder,modern} from "./realm";
+import {clamp,B} from "./balance";
 import type { GameState } from "./types";
 import { income, settleCity } from "./economy";
 import { settlePersonnel } from "./personnel";
@@ -7,6 +9,10 @@ export function finishEconomy(state: GameState): GameState {
   if (s.delegation?.report?.turn === s.turn) s.delegation.report.economy = [];
   s.cities = s.cities.map((c) => {
     const r = settleCity(c);
+    if(modern(s)&&alliedBorder(s,c)){
+      const trade = c.ownerId==="sun"?240:160;
+      r.city.gold=clamp(r.city.gold+trade,B.maxResource);
+    }
     if (s.delegation?.report?.turn === s.turn && c.ownerId === s.playerId) {
       const i = income(c);
       (s.delegation.report.economy ??= []).push({
@@ -40,5 +46,6 @@ export function finishEconomy(state: GameState): GameState {
     "月結完成：商稅入庫、糧食入倉、軍糧支出已結算。各城指令與武將行動重置。",
   );
   settlePersonnel(s);
+  arrivals(s);
   return checkResult(s);
 }

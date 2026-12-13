@@ -1,3 +1,5 @@
+import {skillBook,geography} from "../../engine/realm";
+import {distance} from "../../engine/tactical/movement";
 import { playerSide, live } from "../../engine/tactical/control";
 import { useEffect, useRef, useState } from "react";
 import type { GameState } from "../../engine/types";
@@ -26,7 +28,7 @@ export function TacticalBattle({
   const [selected, setSelected] = useState(nextTacticalUnit(battle, "")),
     [mode, setMode] = useState<"move" | "attack" | "fire">("move"),
     [retreat, setRetreat] = useState(false),
-    [skip, setSkip] = useState(false);
+    [skip, setSkip] = useState(document.documentElement.classList.contains("still"));
   const side = playerSide(battle);
   const visibleFeedback = useCombatFeedback(battle.combatFeedback, skip);
   const previous = useRef<{ id: string; attacked: boolean } | undefined>(
@@ -67,6 +69,7 @@ export function TacticalBattle({
       .filter((u) => u.side === side)
       .reduce((n, u) => n + u.troops, 0)
       .toLocaleString("zh-TW");
+  const officer=state.officers.find(o=>o.id===unit?.commanderId);
   function cell(x: number, y: number) {
     if (locked) return;
     const clicked = battle.units.find((u) => u.x === x && u.y === y && live(u));
@@ -127,6 +130,9 @@ export function TacticalBattle({
             onGate={() => unit && onAction({ type: "gate", unitId: unit.id })}
             locked={locked}
           />
+          {battle.orders&&<div className="formation"><strong>{geography(target)} · {officer?.name??"部將"}</strong>　{officer&&skillBook[officer.name]?.join(" · ")}
+            <button disabled={locked||!battle.orders[side]||!unit||unit.attacked||!battle.units.some(v=>v.side===side&&live(v)&&distance(unit,v)<=2&&(v.morale??100)<100)} onClick={()=>unit&&onAction({type:"rally",unitId:unit.id})}>擂鼓 {battle.orders[side]?"1":"0"}／1</button>
+            <small>擂鼓耗本隊行動，兩格內己軍士氣 +24。友軍貼敵時夾擊 +14%，鄰接友軍步兵防禦 +12%。</small></div>}
           <p className="phase-ready" role="status">
             {battle.units
               .filter((u) => u.side === side && live(u))

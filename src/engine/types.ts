@@ -18,6 +18,7 @@ export interface Officer {
   politics: number;
   charm: number;
   acted: boolean;
+  merit?: number;
   loyalty?: number;
   discovered?: boolean;
   born?: number;
@@ -43,6 +44,8 @@ export interface City {
   defense: number;
   actions: number;
   governorId?: string;
+  work?: import("./realm").Work;
+  rebuildTurn?: number;
   scale?: number;
 }
 export interface Battle {
@@ -93,6 +96,7 @@ export interface GameState {
   seed: number;
   events: string[];
   battles: Battle[];
+  chronicle?: {attacks:number; captures:number; defenses:number; held:number; losses:number; peak:number};
   status: "playing" | "won" | "lost";
 }
 export type Domestic =

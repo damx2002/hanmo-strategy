@@ -1,4 +1,6 @@
-import { useRef, useState } from "react";
+import {attackProhibition} from "../engine/diplomacy";
+import {geography} from "../engine/realm";
+import { useLayoutEffect,useRef, useState } from "react";
 import type { GameState } from "../engine/types";
 
 // Voronoi half-plane clipping gives every city a territory that follows ownership.
@@ -49,6 +51,17 @@ export function WorldMap({
   const scrollRef = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   const source = state.cities.find((c) => c.id === selected)!;
+  const expanded=state.cities.length>12;
+  const [layer,setLayer]=useState<"lord"|"army"|"land">("lord");
+  useLayoutEffect(()=>{
+    const el=scrollRef.current;if(!expanded||!el)return;
+    const center=()=>{
+      if(!el.clientWidth)return;
+      const scale=el.scrollWidth/1000;
+      el.scrollTo({left:source.x*scale-el.clientWidth/2,top:source.y*scale-el.clientHeight/2});
+    };
+    center();const r=new ResizeObserver(center);r.observe(el);return ()=>r.disconnect();
+  },[expanded,selected,zoom,source.x,source.y]);
   return (
     <section
       className={`map-frame ${state.cities.length > 12 ? "world-expanded" : ""}`}
@@ -95,7 +108,7 @@ export function WorldMap({
       </div>
       <div className="map-heading">
         <span>
-          九州輿圖 <small>群雄對峙 · 架空歷史</small>
+          {expanded?<button className="layer" onClick={()=>setLayer(layer==="lord"?"army":layer==="army"?"land":"lord")}>圖層 · {{lord:"勢力",army:"兵力",land:"地利"}[layer]}</button>:"九州輿圖"}
         </span>
         <div className="zoom">
           <button
@@ -134,7 +147,7 @@ export function WorldMap({
           viewBox={`0 0 1000 ${state.cities.length > 12 ? 730 : 690}`}
           style={{ width: `max(${zoom * 100}%, ${zoom * (state.cities.length > 12 ? 1100 : 720)}px)` }}
           role="group"
-          aria-label="十二城戰略地圖，可使用 Tab 選擇城池"
+          aria-label={expanded?"天下戰略地圖，可使用 Tab 選擇城池":"十二城戰略地圖，可使用 Tab 選擇城池"}
         >
           <defs>
             <clipPath id="land">
@@ -233,7 +246,7 @@ export function WorldMap({
             const attackable =
               source.ownerId === state.playerId &&
               source.neighbors.includes(c.id) &&
-              c.ownerId !== state.playerId;
+              c.ownerId !== state.playerId&&!attackProhibition(state,state.playerId,c.ownerId);
             return (
               <g
                 key={c.id}
@@ -256,9 +269,10 @@ export function WorldMap({
                   {c.name} · {c.troops.toLocaleString("zh-TW")} 兵
                 </title>
                 <circle r="33" className="city-hit" />
+                {expanded&&<circle r="30" fill={color} opacity={c.ownerId===state.playerId?".64":".25"}/>}
                 <circle r="26" className="city-ring" />
                 <path
-                  d="M-19 10V-9h6v6h6v-6H0v6h6v-6h6v6h6v19ZM-22 14h44M-14-12L0-23 14-12Z"
+                  opacity={expanded&&layer!=="lord"?0:1} d="M-19 10V-9h6v6h6v-6H0v6h6v-6h6v6h6v19ZM-22 14h44M-14-12L0-23 14-12Z"
                   fill="#18221e"
                   stroke="currentColor"
                   strokeWidth="2.5"
@@ -268,6 +282,7 @@ export function WorldMap({
                   fill="currentColor"
                   stroke="currentColor"
                 />
+                {expanded&&<text className="map-data" textAnchor="middle" y={layer==="lord"?8:5}>{layer==="army"?(c.troops/1000).toFixed(1)+"千":layer==="land"?geography(c):state.factions.find(f=>f.id===c.ownerId)!.name[0]}</text>}
                 <text y="39" textAnchor="middle" className="city-name">
                   {c.name}
                 </text>
@@ -280,7 +295,7 @@ export function WorldMap({
             );
           })}
           <text x="30" y="660" className="map-note">
-            示意輿圖 · 城池道路為遊戲設計，非歷史交通考據
+            {expanded?"":"示意輿圖 · 城池道路為遊戲設計，非歷史交通考據"}
           </text>
         </svg>
       </div>

@@ -2343,3 +2343,153 @@ footer {
 .save-tools { display:flex; gap:.7rem; align-items:center; flex-wrap:wrap; margin:1rem 0; }
 .save-tools label, .recovery-options label { display:flex; flex-direction:column; gap:.2rem; font-size:.9rem; }
 .save-tools input[type=file], .recovery-options input[type=file] { max-width:230px; }
+
+/* 山河兵略 */
+:root{--gold:#e4bf7c;--muted:#bec9bc;--line:#4c6258;background:#0a191a;font-family:"Noto Serif CJK TC","Songti TC","PMingLiU",serif}
+body {background:radial-gradient(ellipse at top,#20393855,transparent 60%);color:#eee7d3}
+button,select,input {font-family:"Noto Sans CJK TC","Microsoft JhengHei",sans-serif}
+button,select{background-color:#1a3231;border-color:#506459}
+button.primary{background:linear-gradient(#e9c785,#c79a5d);color:#17241f}
+.game-header{padding:10px 2vw;background:#0e2020;gap:16px}
+.brand-seal{background:#922f24;color:#ffe5ac;border:1px solid #d9a271;box-shadow:inset 0 0 0 3px #8a3424,inset 0 0 0 4px #cf9360}
+.game-header:has(~ .opening){position:absolute;z-index:2;inset:0 0 auto;background:linear-gradient(#101f21c4,transparent);border:none;box-shadow:none}
+.game-header:has(~ .opening) .brand{visibility:hidden}
+.game-header:has(~ .opening) .version{color:#fff3d8;margin-left:0}
+.game-header:has(~ .opening) .record-button{margin-left:auto;}
+.record-button{min-width:46px;min-height:44px; padding:5px 10px;color:var(--gold);background:#0f2224d9}
+.opening{background:linear-gradient(90deg,#05101208 33%,#07161877 58%,#081a1ce6 80%),linear-gradient(0deg,#051213e6,transparent 34%),url("/dawn.webp") 40% center/cover;max-width:none;min-height:100dvh;grid-template-columns:minmax(0,1fr) clamp(410px,39vw,650px);gap:0;padding:72px 4vw 3vh}
+.intro{align-self:end;padding-bottom:4vh;text-shadow:0 3px 16px #061313}
+.intro h1{font-size:clamp(46px,6vw,104px);font-weight:800;letter-spacing:.12em;margin:4px 0;color:#fff2ce}
+.intro .eyebrow{font-weight:700;color:#ffdb97;letter-spacing:.45em}
+.intro p,.vertical-poem{display:none}
+.faction-select{background:linear-gradient(135deg,#132a2afc,#0a1a1bf7);border:1px solid #92774d;padding:20px 24px;box-shadow:0 25px 60px #06101177,inset 0 0 0 4px #0b191a,inset 0 0 0 5px #bda16b40;min-width:0}
+.faction-select h2{margin:0 0 12px;font-weight:bold;color:#f1d9a7;letter-spacing:.25em}
+.scenario-select{display:flex;align-items:center;gap:12px;font-size:14px}
+.scenario-select select{flex:1;min-width:0;width:auto;padding:5px 10px}
+.faction-select .hint{font-size:13px;margin:10px 0}
+.faction-cards{max-height:clamp(235px,42vh,510px);scrollbar-color:#8c734b #071c1b;scrollbar-width:thin;display:grid;gap:7px}
+.faction-card{gap:14px;min-height:84px;margin:0;padding:7px 12px 7px 7px;background:linear-gradient(110deg,#324843,#162e2c);border:1px solid #a997673d;border-left:3px solid;transition:background .18s}
+.faction-card:hover:not(:disabled){background:linear-gradient(110deg,#535239,#273d33)}
+.faction-card strong{font:700 21px "Noto Serif CJK TC",serif;letter-spacing:.15em}
+.faction-card small{font-size:13px}
+.faction-card small:first-of-type{color:#e0bd84}
+.portrait,.faction-card .lord-seal{display:inline-grid;place-items:center;width:76px;height:76px;flex:none;box-shadow:0 0 0 1px #c4a87375}
+.portrait{background-image:url("/lords.webp");background-size:300% 200%}
+.seed{font-size:13px;color:var(--muted);margin-block:6px}
+.seed input{width:150px;padding:5px}
+.save-tools{font-size:13px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.save-tools input{max-width:155px}
+.records{background:#122928;color:#efe8d4;border:1px solid var(--gold);padding:0 20px 24px;width:min(94vw,600px);max-height:88dvh;overscroll-behavior:contain;box-shadow:0 18px 90px #030808aa}
+.records::backdrop{background:#041111bb;backdrop-filter:blur(4px)}
+.record-top,.slot,.aim{display:flex;align-items:center;gap:9px}
+.record-top{position:sticky;top:0;background:#122928;justify-content:space-between;border-bottom:1px solid #a78d58}
+.records h2,.records h3,.records summary,.works summary,.council b,.aim strong{color:var(--gold)}
+.records h2{font-size:20px}
+.slot{flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.slot span{flex:1;min-width:125px;font-size:14px}
+.slot button{padding-inline:9px}
+.records label{display:flex;gap:10px;align-items:center;min-height:44px}
+.records input[type=checkbox]{width:20px;height:20px}
+.records details{margin-top:16px}
+.works,.council,.formation{background:linear-gradient(115deg,#233c36,#142a29);padding:0 14px;border:1px solid #87754d;margin-bottom:8px;font-size:14px}
+.works summary,.council summary,.records summary,.seed summary{cursor:pointer}
+.works summary,.council summary{padding:11px 0}
+.council button,.works button{display:block;width:100%;text-align:left;margin:6px 0}
+.works button:disabled{opacity:.72}
+.aim{padding-bottom:9px}
+.aim .portrait{width:60px;height:60px}
+.formation{padding:10px;margin-top:6px}
+.formation button{margin-left:6px}
+.formation small,.ability{display:block;color:#e0c78e;white-space:normal}
+.map-data{fill:#ffe9b3;stroke:#14231f;stroke-width:4;paint-order:stroke;font-size:13px;font-weight:bold}
+.world-expanded .map-scroll svg{min-width:0;min-height:0}
+.world-expanded .city-name{font-size:15px}
+.world-expanded .road{opacity:.67;stroke:#d2bd8b}
+.world-expanded .active-road{opacity:1;stroke:#ffd782;stroke-width:4;stroke-dasharray:none}
+.map-heading .layer{color:#f1d49d;background:transparent;padding-inline:8px;font-size:13px}
+.map-heading .zoom button{min-height:44px;min-width:44px}
+.world-expanded .map-heading{padding:6px 9px}
+.world-expanded .map-scroll{background:#142925}
+.world-expanded .city .city-name{transform:translateY(1px)}
+.world-expanded .city .city-ring{fill:#102528;opacity:.92;stroke-width:2}
+.world-expanded .city.selected .city-ring{stroke-width:4;filter:drop-shadow(0px 0px 5px #edc584)}
+.world-expanded .city.attackable .city-ring{stroke-width:3}
+.city-panel,.event-panel,.map-frame,.tactical-unit-panel,.world-search{background:#152b29}
+.city-title h2,.battle-heading h1,.result h2{color:#eccd93}
+.large-type{font-size:18px}
+.large-type :is(.hint,.ability,.records p,.works,.council,.formation,.city-panel p,.event-list p,.faction-card small,button:not(.battle-cell)){font-size:16px}
+.still *, .still *::after,.still *::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(min-width:761px) and (min-height:501px){
+ .world-search{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .world-search select:last-child{grid-column:auto}
+ .city-quick-info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:8px}
+ .city-quick-info span{display:block;font-size:13px}
+ .strategy-pane,.city-panel,.city-pane{min-width:0}
+ .world-expanded .map-scroll{max-height:64dvh}
+}
+@media(max-width:1000px){
+ .game-header{gap:8px}
+ .opening{grid-template-columns:1fr minmax(350px,47vw);padding:65px 2vw 2vw;background-position:33% center}
+ .faction-select{padding:16px}
+ .intro h1{font-size:5.5vw}
+ .toolbar{flex-wrap:wrap}
+ .game-header:has(~ .campaign) .version{display:none}
+}
+@media(max-width:760px){
+ .opening{display:block;padding:0 0 24px;background:#0d2122}
+ .opening .intro{display:flex;flex-direction:column;justify-content:end;height:clamp(235px,36svh,385px);background:linear-gradient(transparent 46%,#08191ad9),url("/dawn.webp") 34% 42%/cover;padding:0 6vw 4vw}
+ .intro h1{font-size:clamp(33px,9vw,52px);letter-spacing:.16em}
+ .intro .eyebrow{font-size:11px}
+ .faction-select{margin:0 3vw;padding:16px}
+ .faction-cards{display:grid;max-height:52dvh}
+ .faction-card{gap:10px;min-height:80px}
+ .portrait,.faction-card .lord-seal{width:64px;height:64px}
+ .faction-card strong{font-size:19px}
+ .scenario-select{gap:5px}
+ .game-header:has(~ .opening){padding:10px 14px}
+ .game-header:has(~ .opening) .brand{display:none}
+ .game-header:has(~ .opening) .version{display:none}
+ .game-header:has(~ .opening) .record-button{margin-left:auto}
+ .records{padding-inline:14px}
+ .world-expanded .map-scroll svg{min-width:0}
+}
+@media(max-width:760px),(max-height:500px) and (max-width:1000px){
+ .game-header:has(~ .campaign){grid-template-columns:1fr auto auto;gap:2px 6px}
+ .game-header:has(~ .campaign) .end-month{grid-column:3;grid-row:1/3;min-width:88px}
+ .game-header:has(~ .campaign) .record-button{grid-column:2;grid-row:1/3;font-size:13px;padding:4px}
+ .game-header:has(~ .campaign) .brand{font-size:16px}
+ .game-header:has(~ .campaign) .date{min-width:0}
+ .game-header:has(~ .tactical-screen) .record-button{display:none}
+ .council{padding-inline:8px;font-size:13px}
+ .world-expanded .map-heading{gap:6px}
+ .world-expanded .map-heading .zoom{gap:3px}
+}
+@media(max-height:500px) and (min-width:650px){
+ .opening{display:grid;grid-template-columns:1fr 53%;padding:10px}
+ .opening .intro{height:100%;padding:6px}
+ .game-header:has(~ .opening){width:44%}
+ .world-pane .map-scroll{max-height:70dvh}
+ .world-search{grid-template-columns:repeat(3,minmax(0,1fr))}.world-search select:last-child{grid-column:auto}
+}
+.faction-select .scenario-select{flex-direction:row}
+.faction-select .save-tools label{position:relative;border:1px solid #506459;background:#1a3231;min-height:44px;justify-content:center;padding-inline:16px;cursor:pointer}
+.faction-select .save-tools label:focus-within{outline:2px solid var(--gold)}
+.faction-select .save-tools label input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+@media(max-height:500px) and (min-width:650px) and (max-width:1000px){
+ .world-pane[data-active=true]:has(.world-expanded){display:grid!important;grid-template-columns:minmax(200px,32%) minmax(0,1fr);gap:8px;align-content:start;align-items:start}
+ .world-pane:has(.world-expanded) .city-quick-info{grid-column:1;grid-row:1;padding:0;min-height:50px}
+ .world-pane:has(.world-expanded) .council{grid-column:1;grid-row:2;padding:4px}
+ .world-pane:has(.world-expanded) .world-expanded{display:contents}
+ .world-expanded .world-search{grid-column:1;grid-row:3;display:flex;flex-wrap:wrap;padding:0}
+ .world-expanded .world-search input,.world-expanded .world-search select{flex:1 1 42%}
+ .world-expanded .map-heading{grid-column:1;grid-row:4;flex-wrap:wrap;gap:3px;padding:2px 0}
+ .world-expanded .map-scroll{grid-column:2;grid-row:1/6;max-height:calc(100dvh - 144px);border:1px solid var(--line)}
+ .world-expanded .legend,.world-pane:has(.world-expanded) .city-overview{grid-column:1/-1}
+}
+.battle-cell .tile-art{height:78%;width:82%;pointer-events:none;position:absolute;top:9%;left:9%;opacity:.87}
+.battle-cell .morale-bar{position:absolute;bottom:1px;left:6%;height:3px;background:currentColor;pointer-events:none}
+.battle-cell.player-enemy{background-image:linear-gradient(130deg,#572721cc,#3c231fc9);color:#ffceb4}
+.battle-cell.player-ally{background-image:linear-gradient(130deg,#194341cd,#14342bd6);color:#d1efbe}
+.battle-cell.unit-selected{background-image:linear-gradient(#735734,#2e372a);color:#ffebbe}
+.battle-cell.unit-acted{filter:brightness(.82)}
+.battle-cell .unit-banner{font-weight:bold}

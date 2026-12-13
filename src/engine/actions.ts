@@ -1,3 +1,4 @@
+import {modern} from "./realm";
 import type { Action, ActionResult, FactionId, GameState } from "./types";
 import { P } from "./personnel";
 import { B, actionNames, clamp } from "./balance";
@@ -100,6 +101,8 @@ export function dispatch(
         o.cityId === city.id,
     );
     const efficiency =
+      (modern(s)&&["曹操","諸葛亮","荀彧"].includes(officer.name)?1.25:1) *
+      (modern(s)&&actor==="cao"&&action.type==="farm"?1.2:1) *
       (1 + (governor?.politics ?? 0) * P.governorScale) *
       (officer.traits?.includes("能吏") ? 1.05 : 1);
     const growth = Math.floor(
@@ -115,7 +118,7 @@ export function dispatch(
       city.training = clamp(
         city.training +
           B.trainingBase +
-          officer.leadership * B.leadershipTraining,
+          (modern(s)&&actor==="bu"?4:0) + officer.leadership * B.leadershipTraining,
       );
     if (action.type === "recruit") {
       city.food -= B.recruitFood;

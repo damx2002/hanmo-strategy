@@ -21,8 +21,15 @@ export function runTacticalPhase(
     target: TacticalState["units"][number],
   ) => {
     const e = estimateExchange(b, unit, target);
-    return e.damage - e.retaliation * T.aiCounterRisk;
+    return (b.orders&&(target.morale??100)<=40?e.damage*.4:0)+e.damage - e.retaliation * T.aiCounterRisk;
   };
+  if(b.orders?.[side]){
+    const own=b.units.filter(u=>u.side===side&&live(u));
+    const calls=own.filter(u=>!u.attacked).map(u=>({u,gain:own.reduce((n,v)=>n+(distance(u,v)<=2?Math.min(24,100-(v.morale??100)):0),0),
+     nearBreak:own.some(v=>distance(u,v)<=2&&(v.morale??100)<40)}))
+     .filter(x=>x.gain>=45||x.nearBreak).sort((a,b)=>b.gain-a.gain||a.u.troops-b.u.troops);
+    if(calls.length)b=tacticalDispatch(b,{type:"rally",unitId:calls[0].u.id},side).battle;
+  }
   const ids = b.units
     .filter((u) => u.side === side && live(u))
     .map((u) => u.id);
@@ -70,6 +77,7 @@ export function runTacticalPhase(
       const cavalry =
         u.type === "cavalry" && type === "plain" ? T.aiTerrain / 2 : 0;
       return (
+        (b.orders&&b.units.some(v=>v.id!==u.id&&v.side===side&&live(v)&&distance(p,v)===1&&(v.type==="infantry"||u.type==="infantry"))?10:0)+
         attack +
         range +
         terrain +
@@ -80,8 +88,7 @@ export function runTacticalPhase(
         danger
       );
     }
-    candidates.sort((a, c) => score(c) - score(a) || a.cost - c.cost);
-    const p = candidates[0];
+    const p = candidates.map(p=>({...p,value:score(p)})).sort((a,c)=>c.value-a.value||a.cost-c.cost)[0];
     if (p.x !== u.x || p.y !== u.y) {
       const r = tacticalDispatch(
         b,

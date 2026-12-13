@@ -26,6 +26,16 @@ export function canAttack(b: TacticalState, u: Unit, v: Unit) {
     live(u) && live(v) && u.side !== v.side && !u.attacked && inRange(b, u, v)
   );
 }
+const names=new Map(["呂布","馬超","孫策","關羽","張飛","趙雲","曹仁","太史慈","黃忠","陸遜","周瑜","郭嘉"].map(name=>["h-"+[...name].map(t=>t.codePointAt(0)!.toString(16)).join("-"),name]));
+const named=(u:Unit,list:string[])=>list.includes(names.get(u.commanderId??"")??"");
+export function formation(b:TacticalState,u:Unit,v:Unit){
+ if(!b.orders)return {attack:1,defense:1};
+ const pincer=b.units.some(x=>x.side===u.side&&x.id!==u.id&&live(x)&&distance(x,v)===1);
+ const line=b.units.some(x=>x.side===v.side&&x.id!==v.id&&live(x)&&x.type==="infantry"&&distance(x,v)===1);
+ const skill=u.type==="cavalry"&&u.moved&&b.map[u.y][u.x]==="plain"&&named(u,["呂布","馬超"])?1.22:
+ u.type==="archer"&&named(u,["黃忠","太史慈"])?1.2:distance(u,v)===1&&named(u,["孫策","關羽","張飛"])?1.14:1;
+ return {attack:(pincer?1.14:1)*skill,defense:(line?1.12:1)*(named(v,["趙雲","曹仁"])?1.15:1)};
+}
 export function estimateDamage(
   b: TacticalState,
   u: Unit,
@@ -61,7 +71,8 @@ export function estimateDamage(
   const shot =
     u.type === "archer" && b.map[u.y][u.x] === "hill" ? T.hillShot : 1;
   const matchup = matchupMultiplier(u.type, v.type);
-  const raw = (at * charge * shot * variation * matchup * efficiency) / de;
+  const bonus=formation(b,u,v);
+  const raw = (bonus.attack/bonus.defense)*(at * charge * shot * variation * matchup * efficiency) / de;
   // No fixed casualty ceiling: larger force ratios approach complete destruction,
   // while equal armies, fortifications and terrain retain tactical depth.
   const loss = (v.troops * raw) / (v.troops + T.saturation * raw);
@@ -126,7 +137,7 @@ export function fireChance(b: TacticalState, u: Unit, v: Unit) {
     T.basicAbility;
   return Math.min(
     T.fireMaxChance,
-    T.fireBase +
+    T.fireBase + (b.orders&&named(u,["陸遜","周瑜","郭嘉"])?0.12:0) +
       (b.commanders
         .find((o) => o.id === u.commanderId)
         ?.traits?.includes("軍師")

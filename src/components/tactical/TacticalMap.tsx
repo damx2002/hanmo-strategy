@@ -1,3 +1,4 @@
+import {TerrainArt} from "./Terrain";
 import { playerSide, live } from "../../engine/tactical/control";
 import { CombatReadout } from "./CombatReadout";
 import { useState } from "react";
@@ -140,23 +141,14 @@ export function TacticalMap({
                           ? unit.troops.toLocaleString("zh-TW")
                           : `${(unit.troops / 10000).toFixed(1)}萬`}
                       </strong>
+                      {unit.morale!==undefined&&<span aria-hidden="true" className="morale-bar" style={{width:(unit.morale*.88)+"%",color:unit.morale<45?"#f69a50":undefined}}/>}
                     </>
                   ) : terrain === "gate" ? (
                     <span className="gate-art">
                       {battle.gate.hp > 0 ? "▥" : "破"}
                     </span>
                   ) : (
-                    <span className="terrain-art" aria-hidden="true">
-                      {terrain === "forest"
-                        ? "♠"
-                        : terrain === "hill"
-                          ? "▴"
-                          : terrain === "city"
-                            ? x === 7 && y === 2
-                              ? "⚑"
-                              : "▥"
-                            : "·"}
-                    </span>
+                    <TerrainArt kind={terrain} keep={x===7&&y===2}/>
                   )}
                   {preview && (
                     <span

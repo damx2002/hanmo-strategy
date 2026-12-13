@@ -1,3 +1,7 @@
+import {Council,Portrait,Construction} from "../components/Council";
+import {Records} from "../components/Records";
+import {objective} from "../engine/realm";
+import {switchCampaign} from "../engine/archive";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import {
   scenarioList,
@@ -57,6 +61,8 @@ import type { TacticalAction } from "../engine/tactical/types";
 import { TacticalBattle } from "../components/tactical/TacticalBattle";
 import { PwaUpdateNotice } from "../components/PwaUpdateNotice";
 export default function App() {
+  const [seed,setSeed]=useState("");
+  const [pendingLord,choose]=useState("");
   const [scenario, setScenario] = useState<ScenarioId>("warlords194");
   const openingWorld = useMemo(() => scenarioTemplate(scenario), [scenario]);
   const [systemNotice, setSystemNotice] = useState("");
@@ -150,7 +156,18 @@ export default function App() {
       setResume(game);
     }
   }, [game]);
+  function start(id:string){
+    if(seed&&!/^\d{1,10}$/.test(seed)||Number(seed)>4294967295){setNotice("亂數種子須為 0 至 4294967295 的整數。");return}
+    const s=newScenarioGame(scenario,id,seed?Number(seed):scenario==="legacy"?194021:crypto.getRandomValues(new Uint32Array(1))[0]);
+    const error=switchCampaign(s);if(error){setNotice(error);return}
+    enter(s);
+  }
+  function home(){
+    if(game){const e=saveGame(game);if(e){setSaveError(e);return}}
+    setGame(null);setNotice("");setRestart(false);choose("");setAllOfficers(false);setSystemNotice("");setRosterSearch("");
+  }
   function enter(s: GameState) {
+    setSummary(null);setReport(null);setAllOfficers(false);setCorrupt(false);choose("");setRestart(false);setSystemNotice("");setRosterSearch("");
     setGame(s);
     turnLock.current = !!s.monthResolution;
     monthBefore.current = s.monthResolution
@@ -391,13 +408,14 @@ export default function App() {
             漢末群雄志<small>歷史劇本・天下爭衡</small>
           </span>
         </a>
-        <span className="version">V0.3.0</span>
+        <span className="version">V0.5.0</span>
+        <Records game={game} enter={enter} home={home} download={downloadBackup} blocked={!!(busy||summary||report||restart||game?.pendingBattle||saveError)}/>
         {game && (
           <>
             <div className="date">
               {game.year} 年 <strong>{game.month} 月</strong>
               <small>
-                建安群雄 · {factions.find((f) => f.id === game.playerId)!.name}
+                主公 · {factions.find((f) => f.id === game.playerId)!.name}
                 軍 ·{" "}
                 {game.cities.filter((c) => c.ownerId === game.playerId).length}
                 ／{game.cities.length} 城
@@ -429,16 +447,14 @@ export default function App() {
       {!game ? (
         <main className="opening">
           <div className="intro">
-            <span className="eyebrow">原創回合制策略遊戲 · 群雄對峙</span>
+            <span className="eyebrow">山 河 兵 略　／　卷 壹</span>
             <p className="vertical-poem">
               山河未定
               <br />
               天下待君
             </p>
             <h1>
-              逐鹿漢末
-              <br />
-              <em>誰主沉浮</em>
+              漢末群雄志
             </h1>
             <p>
               漢室衰微，群雄競逐。
@@ -447,7 +463,7 @@ export default function App() {
             </p>
           </div>
           <section className="faction-select">
-            <h2>擇一方諸侯 · 啟一世霸業</h2>
+            <h2>選擇主公</h2>
             <label className="scenario-select">
               歷史劇本
               <select
@@ -485,6 +501,7 @@ export default function App() {
                 {resume.factions.find((f) => f.id === resume.playerId)?.name}
               </button>
             )}
+            <details className="seed"><summary>戰局種子 · {seed|| (scenario==="legacy"?"經典":"隨機")}</summary><label>指定種子 <input inputMode="numeric" value={seed} maxLength={10} placeholder="留空隨機" onChange={e=>setSeed(e.target.value.trim())}/></label></details>
             <div className="faction-cards">
               {openingWorld.factions.map((f) => (
                 <button
@@ -493,16 +510,14 @@ export default function App() {
                   style={{ borderLeftColor: f.color }}
                   onClick={() => {
                     if (resume || corrupt) {
-                      setRestart(true);
-                    } else enter(newScenarioGame(scenario, f.id));
+                      choose(f.id);setRestart(true);
+                    } else start(f.id);
                   }}
                 >
-                  <span className="lord-seal" style={{ color: f.color }}>
-                    {f.name[0]}
-                  </span>
+                  <Portrait name={f.name} color={f.color}/>
                   <span>
                     <strong>{f.name}</strong>
-                    <small>{f.motto}</small>
+                    <small>{scenario==="legacy"?f.motto:objective(f.id,scenario)[0]}</small>
                     <small>
                       {
                         openingWorld.cities.filter((c) => c.ownerId === f.id)
@@ -613,6 +628,7 @@ export default function App() {
                   </button>
                 </div>
               )}
+              <Council s={game} select={id=>selectCity(id,true)}/>
               <WorldMap
                 state={game}
                 selected={selected || game.cities[0].id}
@@ -655,6 +671,7 @@ export default function App() {
                   </select>
                 </label>
               )}
+              {city&&<Construction key={city.id} s={game} c={city} commit={setGame}/>}
               {city && (
                 <CityPanel
                   state={game}
@@ -801,7 +818,7 @@ export default function App() {
         </main>
       )}
       <footer>
-        漢末群雄志 · 原創山河與人物徽章 ／ V0.3.0{import.meta.env.VITE_HANMO_CHANNEL === "preview" ? " · 預覽版（獨立存檔）" : ""}{" "}
+        漢末群雄志 · 原創山河與人物徽章 ／ V0.5.0{import.meta.env.VITE_HANMO_CHANNEL === "preview" ? " · 預覽版（獨立存檔）" : ""}{" "}
         <span>
           {game && !saveError ? "進度已自動儲存" : "本機存檔 · 無跨裝置同步"}
         </span>
@@ -930,17 +947,24 @@ export default function App() {
             <p>
               歷時 {game.turn} 個月 · {game.year} 年 {game.month} 月
             </p>
+            {game.chronicle&&<p>本版紀錄 · 鼎盛 {game.chronicle.peak} 城<br/>攻取 {game.chronicle.captures}／{game.chronicle.attacks}　守住 {game.chronicle.held}／{game.chronicle.defenses}<br/>累計陣亡 {game.chronicle.losses.toLocaleString("zh-TW")} 人</p>}
+            <button onClick={downloadBackup}>匯出戰役</button>{" "}
             <button
               autoFocus
               className="primary"
-              onClick={() => setRestart(true)}
+              onClick={home}
             >
               再啟新局
             </button>
           </section>
         </div>
       )}
-      {restart && (
+      {restart&&(game||pendingLord)&&<div className="overlay"><section className="modal" role="dialog" aria-modal="true">
+        <h2>{game?"返回劇本選擇？":"另啟新局？"}</h2>
+        <p>{game?"目前進度會保留在自動存檔。":"目前自動存檔將取代舊的「前局」。手動存檔不變，重要進度請先匯出。"}</p>
+        <div className="button-row"><button autoFocus onClick={()=>{setRestart(false);choose("")}}>取消</button><button onClick={()=>game?home():start(pendingLord)}>{game?"儲存並返回":"保留前局並起兵"}</button></div>
+      </section></div>}
+      {restart && !game&&!pendingLord && (
         <div className="overlay">
           <section
             className="modal"

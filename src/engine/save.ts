@@ -1,3 +1,4 @@
+import {eligible,modern,works} from "./realm";
 import type { GameState } from "./types";
 import { scenarioTemplate, scenarioIds } from "../data/scenarios";
 import { B } from "./balance";
@@ -40,6 +41,11 @@ function validState(v: unknown): v is GameState {
   const world = scenarioTemplate(
     v.version === 3 ? String(v.scenarioId) : "legacy",
   );
+  if (modern(v as unknown as GameState) && Array.isArray(v.officers)){
+   const extra=eligible(String(v.scenarioId),Number(v.year));
+   for(const h of extra) if(v.officers.some(o=>record(o)&&o.id===h.id&&o.availableFrom===h.from))
+     world.officers.push({...h,leadership:1,strength:1,intelligence:1,politics:1,charm:1,factionId:null,cityId:null,acted:false});
+  }
   const ids = world.factions.map((f) => f.id);
   if (!ids.includes(String(v.playerId))) return false;
   if (
@@ -147,10 +153,12 @@ function validState(v: unknown): v is GameState {
   )
     return false;
   const state = v as unknown as GameState;
+  if(state.chronicle!==undefined&&(!record(state.chronicle)||!["attacks","captures","defenses","held","losses","peak"].every(k=>int((state.chronicle as unknown as Record<string,unknown>)[k],0,Number.MAX_SAFE_INTEGER))||state.chronicle.captures>state.chronicle.attacks||state.chronicle.held>state.chronicle.defenses||state.chronicle.peak>cities.length))return false;
   if (!validDelegation(v.delegation, state)) return false;
   if (
     !state.officers.every(
       (o) =>
+        (o.merit===undefined||int(o.merit,0,12)) &&
         (o.loyalty === undefined || int(o.loyalty, 0, 100)) &&
         (o.discovered === undefined || typeof o.discovered === "boolean") &&
         (o.retired === undefined || typeof o.retired === "boolean") &&
@@ -166,6 +174,7 @@ function validState(v: unknown): v is GameState {
   if (
     !state.cities.every(
       (c) =>
+        ((c.work===undefined&&c.rebuildTurn===undefined)||(typeof c.work==="string"&&Object.hasOwn(works,c.work)&&int(c.rebuildTurn,0,state.turn+6))) &&
         (c.scale === undefined || int(c.scale, 1, 3)) &&
         (c.governorId === undefined ||
           state.officers.some(

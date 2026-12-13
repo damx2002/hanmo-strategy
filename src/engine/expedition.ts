@@ -1,3 +1,4 @@
+import {award,modern} from "./realm";
 import type { GameState, FactionId, Battle } from "./types";
 import { attackProhibition } from "./diplomacy";
 import { B, clamp } from "./balance";
@@ -93,6 +94,14 @@ export function settleExpedition(
   const attacker = source.ownerId,
     defender = target.ownerId,
     remaining = target.troops - r.defenseLoss;
+  if(modern(s)){
+    const prev=s.cities.filter(c=>c.ownerId===s.playerId).length;
+    const rec=s.chronicle??={attacks:0,captures:0,defenses:0,held:0,losses:0,peak:prev};
+    if(attacker===s.playerId){rec.attacks++;rec.captures+=Number(r.won);rec.losses+=r.attackLoss;rec.peak=Math.max(rec.peak,prev+Number(r.won));}
+    if(defender===s.playerId){rec.defenses++;rec.held+=Number(!r.won);rec.losses+=r.defenseLoss;}
+    if(r.won&&target.troops>=500)for(const id of a.officerIds??[a.officerId])award(s,s.officers.find(x=>x.id===id),id===a.officerId?2:1);
+    if(!r.won&&a.troops>=500)award(s,s.officers.filter(x=>x.cityId===target.id&&x.factionId===defender).sort((a,b)=>b.leadership-a.leadership)[0],2);
+  }
   s.seed = r.seed;
   if (r.defenseAfter !== undefined) target.defense = clamp(r.defenseAfter);
   if (r.won) {
@@ -114,7 +123,7 @@ export function settleExpedition(
       );
     }
     s.officers
-      .filter((x) => x.cityId === target.id)
+      .filter((x) => x.cityId === target.id && x.factionId===defender)
       .forEach((x) => {
         x.cityId = retreat?.id ?? (s.version === 3 ? target.id : null);
         if (s.version === 3) {
@@ -150,7 +159,7 @@ export function settleExpedition(
   s.battles = s.battles.slice(0, B.battleLimit);
   event(
     s,
-    `${o.name}率${a.troops.toLocaleString("zh-TW")}兵自${source.name}進攻${target.name}：${r.won ? "攻占成功" : "攻城失利"}。我軍損失${r.attackLoss.toLocaleString("zh-TW")}，守軍損失${r.defenseLoss.toLocaleString("zh-TW")}。`,
+    `${o.name}率${a.troops.toLocaleString("zh-TW")}兵自${source.name}進攻${target.name}：${r.won ? "攻占成功" : "攻城失利"}。攻軍損失${r.attackLoss.toLocaleString("zh-TW")}，守軍損失${r.defenseLoss.toLocaleString("zh-TW")}。`,
   );
   if (r.won && a.officerIds)
     for (const id of a.officerIds) {

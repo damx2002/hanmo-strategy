@@ -1,3 +1,4 @@
+import {modern} from "./realm";
 import type { GameState, ActionResult, Officer } from "./types";
 import { random } from "./rng";
 import { checkResult, event } from "./game";
@@ -120,7 +121,7 @@ export function personnelDispatch(
       const t = s.officers.find((o) => o.id === a.targetOfficerId)!;
       const chance = Math.min(
         0.92,
-        P.hireBase +
+        P.hireBase + (modern(s)&&o.name==="劉備"&&t.factionId?0.12:0) +
           o.charm * 0.004 +
           o.intelligence * 0.001 +
           (100 - loyaltyOf(t)) * 0.003 -
@@ -130,7 +131,7 @@ export function personnelDispatch(
       if (success) {
         t.factionId = actor;
         t.cityId = c.id;
-        t.loyalty = Math.min(95, 55 + Math.floor(o.charm * 0.3));
+        t.loyalty = Math.min(95, 55 + (modern(s)&&actor==="liu"?10:0) + Math.floor(o.charm * 0.3));
         t.acted = true;
       }
       text = `${o.name}登用${t.name}${success ? "成功，已入駐" + c.name : "失敗"}。`;

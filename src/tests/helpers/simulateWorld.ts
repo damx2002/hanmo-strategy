@@ -1,3 +1,5 @@
+import {buildWorks} from "../../engine/realm";
+import {orderedCities} from "../../engine/strategy";
 import type { GameState, Action } from "../../engine/types";
 import type { PersonnelAction } from "../../engine/personnel";
 import type { DiplomaticAction } from "../../engine/diplomacy";
@@ -22,15 +24,14 @@ export function simulateWorld(initial: GameState, months = 120) {
       actor = s.playerId;
     let attacked = false,
       diplomacy = false;
-    for (const id of s.cities
-      .filter((c) => c.ownerId === actor)
-      .map((c) => c.id)) {
+    for (const id of orderedCities(s,actor)) {
       let governed = false;
       for (let step = 0; step < 3; step++) {
         const a = planAI(s, actor, id, attacked, governed, diplomacy);
         if (!a) break;
         let r;
-        if (["search", "hire", "reward", "appoint"].includes(a.type)) {
+        if(a.type==="works")r=buildWorks(s,id,a.work,actor);
+        else if (["search", "hire", "reward", "appoint"].includes(a.type)) {
           governed = true;
           r = personnelDispatch(s, a as PersonnelAction);
         } else if (["gift", "alliance", "truce", "break"].includes(a.type)) {
@@ -68,7 +69,7 @@ export function simulateWorld(initial: GameState, months = 120) {
       (c, i) => c.ownerId !== previous.cities[i].ownerId,
     ).length;
     hires += s.officers.filter(
-      (o, i) => !previous.officers[i].factionId && !!o.factionId,
+      (o, i) => !previous.officers[i]?.factionId && !!o.factionId,
     ).length;
     emptyFood += s.cities.filter((c) => c.food === 0).length;
     if (!isGameState(s)) throw Error("非法AI狀態");
