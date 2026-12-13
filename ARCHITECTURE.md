@@ -1,4 +1,4 @@
-# 架構與驗證 V0.3.0
+# 架構與驗證 V0.5.0（文末為本版增補）
 
 React 19、strict TypeScript、Vite 7、原生CSS/SVG、Vitest與Chromium。無後端及遊戲運行時網路依賴。`GameState`是唯一遊戲事實來源，UI不計算傷亡、不以動畫提交戰果。
 
@@ -94,3 +94,14 @@ AI先評估合法攻城；其次有限外交、搜尋／登用、任命與忠誠
 `scripts/browser-v021/v022/v023.cjs`保留原傷亡／手機／委任斷言，只調整V3key、明確legacy開局與遷移期望。`browser-v030.cjs`使用production產物實際操作人事／外交、兩次關閉Chrome、守方逐回合下令、援軍回收及月結續行；只用引擎建立前置場景、選合法目標和比對真值，沒有用fixture冒充戰果。四個尺寸為412×915、360×800、915×412、1440×1000。
 
 CI 對 PR 執行 npm ci、tests、含 TypeScript 檢查的正式 PWA build 與四套 Chromium smoke；PR 不部署。只有 main push 通過後才 configure/upload/deploy 單一 GitHub Pages 根目錄，base 維持 `/hanmo-strategy/`，不再產生 /preview/。玩家在正式版直接遊玩並以後續修補改善。保留 Git 回復點與 V2／V1 本地備份。
+
+## V0.5.0 整合增補
+
+以上為前版基準。新規則沿用純狀態函式、單一戰果入口、月結游標與原 CI。
+
+- `realm.ts` 定義地利、君主目標、作品內能力、出仕與施政。經濟由 `economy.ts` 計算，盟境收入在 `monthEconomy.ts` 實際結算後寫入月報。外交是既有雙邊表。
+- `strategy.ts` 只讀取局勢，不消耗亂數。軍師與 AI 共用攻勢評估。AI 在月結時計算城序，由 `aiPlan.ts` 回傳意圖，呼叫與玩家相同的 `siege.ts`、`convoy.ts`、`petitions.ts` 等指令，拒絕無效狀態。AI 每月出征次數仍比玩家保守。長局代理亦走相同行動、月結、警報及存檔檢核。
+- 新戰場的 `orders` 記錄兩方軍鼓，兼作啟用新傷害與地形的標記。舊戰中讀檔保持舊圖與行動。既有 `expedition.ts`、`tactical/resolve.ts` 記錄戰損及軍功，前端不重複派發。戰役數據從新版開始，不推算以前的戰果。
+- 保留 schema 3。選填的 initialSeed、chronicle、work、rebuildTurn、siegeTurn、merit、lastPetition 與 orders 均可缺省。出仕人物必須為既有名錄中符合年份的 ID。舊檔不自動塞入過去出仕者。新版檔案產生新人物後，舊程式可能拒讀。
+- `archive.ts` 使用原鍵加 `-archive-一／二／三／前局`。每鍵寫入原子，跨鍵並非交易。先寫前局再切自動檔，空間不足中止切換。前局只保留一次，手動槽需個別匯出。不要同時開兩頁寫入。設定獨立保存於 hanmo-strategy-options。
+- 目前使用瀏覽器儲存、Web Audio、Service Worker。未來 Windows 封裝先抽換儲存、更新與匯入匯出介面，做離線安裝／升級／存檔回復，再評估桌面容器。本次未新增桌面相依套件。

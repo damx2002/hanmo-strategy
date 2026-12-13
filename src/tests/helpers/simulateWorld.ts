@@ -1,5 +1,8 @@
-import {buildWorks} from "../../engine/realm";
-import {orderedCities} from "../../engine/strategy";
+import { convoy } from "../../engine/convoy";
+import { siege } from "../../engine/siege";
+import { decide } from "../../engine/petitions";
+import { buildWorks } from "../../engine/realm";
+import { orderedCities } from "../../engine/strategy";
 import type { GameState, Action } from "../../engine/types";
 import type { PersonnelAction } from "../../engine/personnel";
 import type { DiplomaticAction } from "../../engine/diplomacy";
@@ -17,6 +20,8 @@ export function simulateWorld(initial: GameState, months = 120) {
     captures = 0,
     invaders = 0,
     emptyFood = 0,
+    lastCapture = 0,
+    quiet = 0,
     hires = 0;
   const attackingFactions = new Set<string>();
   for (let m = 0; m < months && s.status === "playing"; m++) {
@@ -24,13 +29,16 @@ export function simulateWorld(initial: GameState, months = 120) {
       actor = s.playerId;
     let attacked = false,
       diplomacy = false;
-    for (const id of orderedCities(s,actor)) {
+    for (const id of orderedCities(s, actor)) {
       let governed = false;
       for (let step = 0; step < 3; step++) {
         const a = planAI(s, actor, id, attacked, governed, diplomacy);
         if (!a) break;
         let r;
-        if(a.type==="works")r=buildWorks(s,id,a.work,actor);
+        if (a.type === "convoy") r = convoy(s, a, actor);
+        else if (a.type === "siege") r = siege(s, a, actor);
+        else if (a.type === "petition") r = decide(s, a, actor);
+        else if (a.type === "works") r = buildWorks(s, id, a.work, actor);
         else if (["search", "hire", "reward", "appoint"].includes(a.type)) {
           governed = true;
           r = personnelDispatch(s, a as PersonnelAction);
@@ -64,6 +72,8 @@ export function simulateWorld(initial: GameState, months = 120) {
         ),
     );
     attacks += reports.length;
+    if (reports.some((b) => b.won)) lastCapture = s.turn;
+    quiet = Math.max(quiet, s.turn - lastCapture);
     for (const b of reports) attackingFactions.add(b.attacker);
     captures += s.cities.filter(
       (c, i) => c.ownerId !== previous.cities[i].ownerId,
@@ -81,6 +91,8 @@ export function simulateWorld(initial: GameState, months = 120) {
     attacks,
     captures,
     invaders,
+    lastCapture,
+    quiet,
     emptyFood,
     hires,
     attackingFactions: [...attackingFactions].sort(),

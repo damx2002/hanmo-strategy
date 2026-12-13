@@ -100,16 +100,28 @@ export function tacticalDispatch(
   const u = b.units.find((u) => u.id === a.unitId);
   if (!u || u.side !== actor || !live(u)) return fail("無法指揮該部隊。");
   let text = "";
-  if(a.type==="rally"){
-    if(!b.orders?.[actor]||u.attacked)return fail("軍鼓已用或部隊已行動。");
-    const group=b.units.filter(v=>v.side===actor&&live(v)&&distance(u,v)<=2&&(v.morale??100)<100);
-    if(!group.length)return fail("兩格內沒有需要鼓舞的部隊。");
-    for(const v of group)v.morale=Math.min(100,v.morale!+24);
-    b.orders[actor]=false;
-    u.moved=true;u.attacked=true;
-    text=troopNames[u.type]+"擂鼓振軍，"+group.length+" 隊恢復至多 24 士氣。";
-    b.effect={kind:"wait",text,unitId:u.id};log(b,text);
-    return {ok:true,battle:b};
+  if (a.type === "rally") {
+    if (!b.orders?.[actor] || u.attacked) return fail("軍鼓已用或部隊已行動。");
+    const group = b.units.filter(
+      (v) =>
+        v.side === actor &&
+        live(v) &&
+        distance(u, v) <= 2 &&
+        (v.morale ?? 100) < 100,
+    );
+    if (!group.length) return fail("兩格內沒有需要鼓舞的部隊。");
+    for (const v of group) v.morale = Math.min(100, v.morale! + 24);
+    b.orders[actor] = false;
+    u.moved = true;
+    u.attacked = true;
+    text =
+      troopNames[u.type] +
+      "擂鼓振軍，" +
+      group.length +
+      " 隊恢復至多 24 士氣。";
+    b.effect = { kind: "wait", text, unitId: u.id };
+    log(b, text);
+    return { ok: true, battle: b };
   }
   if (a.type === "move") {
     if (!reachable(b, u).some((p) => p.x === a.x && p.y === a.y))

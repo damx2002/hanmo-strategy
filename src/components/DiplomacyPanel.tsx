@@ -40,7 +40,12 @@ export function DiplomacyPanel({
   return (
     <details className="system-panel">
       <summary>外交與勢力 · 同盟、停戰、贈禮</summary>
-      {state.scenarioId!=="legacy"&&<p>與盟軍相鄰的城池每月多收 {state.playerId==="sun"?240:160} 金，單城不疊加。毀約使雙方關係降 40，與其他已往來勢力的關係再降 10。</p>}
+      {state.scenarioId !== "legacy" && (
+        <p>
+          與盟軍相鄰的城池每月多收 {state.playerId === "sun" ? 240 : 160}{" "}
+          金，單城不疊加。毀約使雙方關係降 40，與其他已往來勢力的關係再降 10。
+        </p>
+      )}
       <div className="faction-relations">
         {state.factions
           .filter((f) => f.id !== state.playerId && f.active)

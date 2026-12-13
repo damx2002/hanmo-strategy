@@ -1,4 +1,4 @@
-import {TerrainArt} from "./Terrain";
+import { TerrainArt } from "./Terrain";
 import { playerSide, live } from "../../engine/tactical/control";
 import { CombatReadout } from "./CombatReadout";
 import { useState } from "react";
@@ -41,13 +41,13 @@ export function TacticalMap({
         <div className="zoom">
           <button
             aria-label="縮小戰場"
-            disabled={zoom <= 1}
-            onClick={() => setZoom(Math.max(1, zoom - 0.25))}
+            disabled={zoom < 1}
+            onClick={() => setZoom(Math.max(0.75, zoom - 0.25))}
           >
             −
           </button>
           <button aria-label="重設戰場縮放" onClick={() => setZoom(1)}>
-            {Math.round(zoom * 100)}%
+            {zoom < 1 ? "全圖" : Math.round(zoom * 100) + "%"}
           </button>
           <button
             aria-label="放大戰場"
@@ -61,10 +61,12 @@ export function TacticalMap({
       <CombatReadout battle={battle} selected={selected} mode={mode} />
       <div className="tactical-scroll" tabIndex={0} aria-label="戰場捲動區">
         <div
-          className="battle-grid"
+          className={zoom < 1 ? "battle-grid fit-battle" : "battle-grid"}
           role="group"
           aria-label="八乘六戰術棋盤"
-          style={{ width: `max(${zoom * 100}%, ${zoom * 386}px)` }}
+          style={{
+            width: zoom < 1 ? "100%" : `max(${zoom * 100}%, ${zoom * 386}px)`,
+          }}
         >
           {battle.map.flatMap((row, y) =>
             row.map((terrain, x) => {
@@ -141,14 +143,23 @@ export function TacticalMap({
                           ? unit.troops.toLocaleString("zh-TW")
                           : `${(unit.troops / 10000).toFixed(1)}萬`}
                       </strong>
-                      {unit.morale!==undefined&&<span aria-hidden="true" className="morale-bar" style={{width:(unit.morale*.88)+"%",color:unit.morale<45?"#f69a50":undefined}}/>}
+                      {unit.morale !== undefined && (
+                        <span
+                          aria-hidden="true"
+                          className="morale-bar"
+                          style={{
+                            width: unit.morale * 0.88 + "%",
+                            color: unit.morale < 45 ? "#f69a50" : undefined,
+                          }}
+                        />
+                      )}
                     </>
                   ) : terrain === "gate" ? (
                     <span className="gate-art">
                       {battle.gate.hp > 0 ? "▥" : "破"}
                     </span>
                   ) : (
-                    <TerrainArt kind={terrain} keep={x===7&&y===2}/>
+                    <TerrainArt kind={terrain} keep={x === 7 && y === 2} />
                   )}
                   {preview && (
                     <span

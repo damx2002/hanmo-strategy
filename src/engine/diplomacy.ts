@@ -1,4 +1,4 @@
-import {modern} from "./realm";
+import { modern } from "./realm";
 import type { GameState, ActionResult } from "./types";
 import { event } from "./game";
 import { random } from "./rng";
@@ -48,7 +48,8 @@ export function diplomaticChance(
     0.9,
     Math.max(
       0.05,
-      0.18 + (modern(s)&&["孫權","魯肅"].includes(o?.name??"")?0.12:0) +
+      0.18 +
+        (modern(s) && ["孫權", "魯肅"].includes(o?.name ?? "") ? 0.12 : 0) +
         ((d?.relation ?? 0) + 100) * 0.002 +
         (o?.charm ?? 40) * 0.002 +
         Math.min(
@@ -119,7 +120,10 @@ export function diplomacyDispatch(
     d.truceUntil = 0;
     d.relation = Math.max(-100, d.relation - 40);
     d.contactUntil = s.turn + 3;
-    if(modern(s))for(const other of s.diplomacy)if(other!==d&&(other.a===actor||other.b===actor))other.relation=Math.max(-100,other.relation-10);
+    if (modern(s))
+      for (const other of s.diplomacy)
+        if (other !== d && (other.a === actor || other.b === actor))
+          other.relation = Math.max(-100, other.relation - 10);
   } else {
     const [r, next] = random(s.seed);
     s.seed = next;

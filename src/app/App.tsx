@@ -1,7 +1,14 @@
-import {Council,Portrait,Construction} from "../components/Council";
-import {Records} from "../components/Records";
-import {objective} from "../engine/realm";
-import {switchCampaign} from "../engine/archive";
+import { runTacticalPhase } from "../engine/tactical/ai";
+import { playerSide } from "../engine/tactical/control";
+import {
+  Council,
+  Portrait,
+  Construction,
+  PetitionPanel,
+} from "../components/Council";
+import { Records } from "../components/Records";
+import { objective } from "../engine/realm";
+import { switchCampaign } from "../engine/archive";
 import { useCallback, useEffect, useRef, useState, useMemo } from "react";
 import {
   scenarioList,
@@ -61,8 +68,9 @@ import type { TacticalAction } from "../engine/tactical/types";
 import { TacticalBattle } from "../components/tactical/TacticalBattle";
 import { PwaUpdateNotice } from "../components/PwaUpdateNotice";
 export default function App() {
-  const [seed,setSeed]=useState("");
-  const [pendingLord,choose]=useState("");
+  const [seed, setSeed] = useState("");
+  const [pendingLord, choose] = useState("");
+  const [sessionId, newSession] = useState(0);
   const [scenario, setScenario] = useState<ScenarioId>("warlords194");
   const openingWorld = useMemo(() => scenarioTemplate(scenario), [scenario]);
   const [systemNotice, setSystemNotice] = useState("");
@@ -156,18 +164,58 @@ export default function App() {
       setResume(game);
     }
   }, [game]);
-  function start(id:string){
-    if(seed&&!/^\d{1,10}$/.test(seed)||Number(seed)>4294967295){setNotice("亂數種子須為 0 至 4294967295 的整數。");return}
-    const s=newScenarioGame(scenario,id,seed?Number(seed):scenario==="legacy"?194021:crypto.getRandomValues(new Uint32Array(1))[0]);
-    const error=switchCampaign(s);if(error){setNotice(error);return}
+  function start(id: string) {
+    if ((seed && !/^\d{1,10}$/.test(seed)) || Number(seed) > 4294967295) {
+      setRestart(false);
+      choose("");
+      setNotice("亂數種子須為 0 至 4294967295 的整數。");
+      return;
+    }
+    const s = newScenarioGame(
+      scenario,
+      id,
+      seed
+        ? Number(seed)
+        : scenario === "legacy"
+          ? 194021
+          : crypto.getRandomValues(new Uint32Array(1))[0],
+    );
+    if (s.scenarioId !== "legacy") s.initialSeed = s.seed;
+    const error = switchCampaign(s);
+    if (error) {
+      setRestart(false);
+      choose("");
+      setNotice(error);
+      return;
+    }
     enter(s);
   }
-  function home(){
-    if(game){const e=saveGame(game);if(e){setSaveError(e);return}}
-    setGame(null);setNotice("");setRestart(false);choose("");setAllOfficers(false);setSystemNotice("");setRosterSearch("");
+  function home() {
+    if (game) {
+      const e = saveGame(game);
+      if (e) {
+        setSaveError(e);
+        return;
+      }
+    }
+    setGame(null);
+    setNotice("");
+    setRestart(false);
+    choose("");
+    setAllOfficers(false);
+    setSystemNotice("");
+    setRosterSearch("");
   }
   function enter(s: GameState) {
-    setSummary(null);setReport(null);setAllOfficers(false);setCorrupt(false);choose("");setRestart(false);setSystemNotice("");setRosterSearch("");
+    newSession((n) => n + 1);
+    setSummary(null);
+    setReport(null);
+    setAllOfficers(false);
+    setCorrupt(false);
+    choose("");
+    setRestart(false);
+    setSystemNotice("");
+    setRosterSearch("");
     setGame(s);
     turnLock.current = !!s.monthResolution;
     monthBefore.current = s.monthResolution
@@ -315,19 +363,31 @@ export default function App() {
   }
   async function importBackup(file: File | undefined) {
     if (!file) return;
-    if (!window.confirm("確認匯入備份？目前進度會先保留在本機復原備份。")) return;
+    if (!window.confirm("確認匯入備份？目前進度會先保留在本機復原備份。"))
+      return;
     try {
       if (file.size > 10 * 1024 * 1024) throw Error("file too large");
       const result = importSaveBackup(await file.text());
-      if (result.state) { setCorrupt(false); enter(result.state); }
-      else setNotice(result.error);
-    } catch { setNotice("無法讀取備份，請確認檔案格式及大小。"); }
+      if (result.state) {
+        setCorrupt(false);
+        enter(result.state);
+      } else setNotice(result.error);
+    } catch {
+      setNotice("無法讀取備份，請確認檔案格式及大小。");
+    }
   }
   function recoverPreview() {
-    if (!window.confirm("確認從舊預覽版匯入進度？目前正式 V3 存檔將保留復原備份；原正式 V2 與預覽版資料不會刪除。")) return;
+    if (
+      !window.confirm(
+        "確認從舊預覽版匯入進度？目前正式 V3 存檔將保留復原備份；原正式 V2 與預覽版資料不會刪除。",
+      )
+    )
+      return;
     const result = restorePreviewSave();
-    if (result.state) { setCorrupt(false); enter(result.state); }
-    else setNotice(result.error);
+    if (result.state) {
+      setCorrupt(false);
+      enter(result.state);
+    } else setNotice(result.error);
   }
   function recoverLegacy() {
     if (
@@ -409,14 +469,28 @@ export default function App() {
           </span>
         </a>
         <span className="version">V0.5.0</span>
-        <Records game={game} enter={enter} home={home} download={downloadBackup} blocked={!!(busy||summary||report||restart||game?.pendingBattle||saveError)}/>
+        <Records
+          game={game}
+          enter={enter}
+          home={home}
+          download={downloadBackup}
+          blocked={
+            !!(
+              busy ||
+              summary ||
+              report ||
+              restart ||
+              game?.pendingBattle ||
+              saveError
+            )
+          }
+        />
         {game && (
           <>
             <div className="date">
               {game.year} 年 <strong>{game.month} 月</strong>
               <small>
-                主公 · {factions.find((f) => f.id === game.playerId)!.name}
-                軍 ·{" "}
+                主公 · {factions.find((f) => f.id === game.playerId)!.name}軍 ·{" "}
                 {game.cities.filter((c) => c.ownerId === game.playerId).length}
                 ／{game.cities.length} 城
               </small>
@@ -453,9 +527,7 @@ export default function App() {
               <br />
               天下待君
             </p>
-            <h1>
-              漢末群雄志
-            </h1>
+            <h1>漢末群雄志</h1>
             <p>
               漢室衰微，群雄競逐。
               <br />
@@ -486,8 +558,20 @@ export default function App() {
             {corrupt && (
               <div className="recovery-options">
                 <button onClick={downloadBackup}>匯出現有存檔備份</button>
-              {hasPreviewSave() && <button onClick={recoverPreview}>從舊預覽版恢復進度</button>}
-                <label>匯入 JSON 備份 <input type="file" accept=".json,application/json" onChange={(e) => { void importBackup(e.target.files?.[0]); e.target.value = ""; }} /></label>
+                {hasPreviewSave() && (
+                  <button onClick={recoverPreview}>從舊預覽版恢復進度</button>
+                )}
+                <label>
+                  匯入 JSON 備份{" "}
+                  <input
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={(e) => {
+                      void importBackup(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
                 <button onClick={recoverV2}>確認復原 V2 備份</button>
                 <button onClick={recoverLegacy}>確認復原 V1 備份</button>
               </div>
@@ -501,7 +585,21 @@ export default function App() {
                 {resume.factions.find((f) => f.id === resume.playerId)?.name}
               </button>
             )}
-            <details className="seed"><summary>戰局種子 · {seed|| (scenario==="legacy"?"經典":"隨機")}</summary><label>指定種子 <input inputMode="numeric" value={seed} maxLength={10} placeholder="留空隨機" onChange={e=>setSeed(e.target.value.trim())}/></label></details>
+            <details className="seed">
+              <summary>
+                戰局種子 · {seed || (scenario === "legacy" ? "經典" : "隨機")}
+              </summary>
+              <label>
+                指定種子{" "}
+                <input
+                  inputMode="numeric"
+                  value={seed}
+                  maxLength={10}
+                  placeholder="留空隨機"
+                  onChange={(e) => setSeed(e.target.value.trim())}
+                />
+              </label>
+            </details>
             <div className="faction-cards">
               {openingWorld.factions.map((f) => (
                 <button
@@ -510,14 +608,19 @@ export default function App() {
                   style={{ borderLeftColor: f.color }}
                   onClick={() => {
                     if (resume || corrupt) {
-                      choose(f.id);setRestart(true);
+                      choose(f.id);
+                      setRestart(true);
                     } else start(f.id);
                   }}
                 >
-                  <Portrait name={f.name} color={f.color}/>
+                  <Portrait name={f.name} color={f.color} />
                   <span>
                     <strong>{f.name}</strong>
-                    <small>{scenario==="legacy"?f.motto:objective(f.id,scenario)[0]}</small>
+                    <small>
+                      {scenario === "legacy"
+                        ? f.motto
+                        : objective(f.id, scenario)[0]}
+                    </small>
                     <small>
                       {
                         openingWorld.cities.filter((c) => c.ownerId === f.id)
@@ -541,8 +644,20 @@ export default function App() {
             </p>
             <div className="save-tools">
               <button onClick={downloadBackup}>匯出存檔備份</button>
-              {hasPreviewSave() && <button onClick={recoverPreview}>從舊預覽版恢復進度</button>}
-              <label>匯入備份 <input type="file" accept=".json,application/json" onChange={(e) => { void importBackup(e.target.files?.[0]); e.target.value = ""; }} /></label>
+              {hasPreviewSave() && (
+                <button onClick={recoverPreview}>從舊預覽版恢復進度</button>
+              )}
+              <label>
+                匯入備份{" "}
+                <input
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={(e) => {
+                    void importBackup(e.target.files?.[0]);
+                    e.target.value = "";
+                  }}
+                />
+              </label>
             </div>
             {(resume || corrupt) && (
               <button onClick={() => setRestart(true)}>
@@ -557,10 +672,29 @@ export default function App() {
           battle={game.pendingBattle}
           onAction={command}
           onEnemy={advanceEnemy}
+          onDelegate={() =>
+            setGame((s) => {
+              const b = s?.pendingBattle;
+              if (
+                !s ||
+                !b ||
+                b.phase !== playerSide(b) ||
+                b.status !== "active"
+              )
+                return s;
+              const next = runTacticalPhase(b, b.phase);
+              return { ...s, pendingBattle: next, seed: next.seed };
+            })
+          }
           onFinish={finishBattle}
         />
       ) : (
-        <main className="campaign" data-tab={tab} ref={campaignRef}>
+        <main
+          key={game.playerId + sessionId}
+          className="campaign"
+          data-tab={tab}
+          ref={campaignRef}
+        >
           <nav className="toolbar">
             <div className="desktop-strategy-nav" aria-label="桌面戰略導覽">
               <button
@@ -628,7 +762,14 @@ export default function App() {
                   </button>
                 </div>
               )}
-              <Council s={game} select={id=>selectCity(id,true)}/>
+              <PetitionPanel
+                s={game}
+                commit={(n) => {
+                  setGame(n);
+                  setNotice(n.events[0]);
+                }}
+              />
+              <Council s={game} select={(id) => selectCity(id, true)} />
               <WorldMap
                 state={game}
                 selected={selected || game.cities[0].id}
@@ -671,7 +812,14 @@ export default function App() {
                   </select>
                 </label>
               )}
-              {city&&<Construction key={city.id} s={game} c={city} commit={setGame}/>}
+              {city && (
+                <Construction
+                  key={city.id + game.turn}
+                  s={game}
+                  c={city}
+                  commit={setGame}
+                />
+              )}
               {city && (
                 <CityPanel
                   state={game}
@@ -818,13 +966,23 @@ export default function App() {
         </main>
       )}
       <footer>
-        漢末群雄志 · 原創山河與人物徽章 ／ V0.5.0{import.meta.env.VITE_HANMO_CHANNEL === "preview" ? " · 預覽版（獨立存檔）" : ""}{" "}
+        漢末群雄志 · 原創山河與人物徽章 ／ V0.5.0
+        {import.meta.env.VITE_HANMO_CHANNEL === "preview"
+          ? " · 預覽版（獨立存檔）"
+          : ""}{" "}
         <span>
           {game && !saveError ? "進度已自動儲存" : "本機存檔 · 無跨裝置同步"}
         </span>
       </footer>
       <PwaUpdateNotice
-        canUpdate={!game?.pendingBattle && !game?.pendingDefense && !game?.monthResolution && !busy && !summary && !report}
+        canUpdate={
+          !game?.pendingBattle &&
+          !game?.pendingDefense &&
+          !game?.monthResolution &&
+          !busy &&
+          !summary &&
+          !report
+        }
         saveBeforeUpdate={() => !game || saveGame(game) === ""}
       />
       {game?.pendingDefense && (
@@ -856,6 +1014,35 @@ export default function App() {
             <div className="monthly-body">
               {game?.delegation?.report?.turn === (game?.turn ?? 0) - 1 && (
                 <DelegationReportView report={game.delegation.report} />
+              )}
+              {game?.cities.length === 41 && (
+                <div className="briefing">
+                  <h3>本月要聞</h3>
+                  {summary
+                    .filter((e) =>
+                      /攻占成功|攻城失利|士人出山|離開原勢力|缺糧|同盟交涉成功|退出仕途|圍困使/.test(
+                        e,
+                      ),
+                    )
+                    .slice(0, 6)
+                    .map((e, i) => (
+                      <p key={i}>{e}</p>
+                    ))}
+                  <p>
+                    現存 {game.factions.filter((f) => f.active).length} 勢力 ·
+                    我軍{" "}
+                    {
+                      game.cities.filter((c) => c.ownerId === game.playerId)
+                        .length
+                    }{" "}
+                    城 ·{" "}
+                    {
+                      game.officers.filter((o) => o.factionId === game.playerId)
+                        .length
+                    }{" "}
+                    將
+                  </p>
+                </div>
               )}
               <h3>重大軍情與敵國行動</h3>
               <div className="summary-list">
@@ -947,24 +1134,49 @@ export default function App() {
             <p>
               歷時 {game.turn} 個月 · {game.year} 年 {game.month} 月
             </p>
-            {game.chronicle&&<p>本版紀錄 · 鼎盛 {game.chronicle.peak} 城<br/>攻取 {game.chronicle.captures}／{game.chronicle.attacks}　守住 {game.chronicle.held}／{game.chronicle.defenses}<br/>累計陣亡 {game.chronicle.losses.toLocaleString("zh-TW")} 人</p>}
+            {game.chronicle && (
+              <p>
+                本版紀錄 · 鼎盛 {game.chronicle.peak} 城<br />
+                攻取 {game.chronicle.captures}／{game.chronicle.attacks}　守住{" "}
+                {game.chronicle.held}／{game.chronicle.defenses}
+                <br />
+                累計陣亡 {game.chronicle.losses.toLocaleString("zh-TW")} 人
+              </p>
+            )}
             <button onClick={downloadBackup}>匯出戰役</button>{" "}
-            <button
-              autoFocus
-              className="primary"
-              onClick={home}
-            >
+            <button autoFocus className="primary" onClick={home}>
               再啟新局
             </button>
           </section>
         </div>
       )}
-      {restart&&(game||pendingLord)&&<div className="overlay"><section className="modal" role="dialog" aria-modal="true">
-        <h2>{game?"返回劇本選擇？":"另啟新局？"}</h2>
-        <p>{game?"目前進度會保留在自動存檔。":"目前自動存檔將取代舊的「前局」。手動存檔不變，重要進度請先匯出。"}</p>
-        <div className="button-row"><button autoFocus onClick={()=>{setRestart(false);choose("")}}>取消</button><button onClick={()=>game?home():start(pendingLord)}>{game?"儲存並返回":"保留前局並起兵"}</button></div>
-      </section></div>}
-      {restart && !game&&!pendingLord && (
+      {restart && (game || pendingLord) && (
+        <div className="overlay">
+          <section className="modal" role="dialog" aria-modal="true">
+            <h2>{game ? "返回劇本選擇？" : "另啟新局？"}</h2>
+            <p>
+              {game
+                ? "目前進度會保留在自動存檔。"
+                : "目前自動存檔將取代舊的「前局」。手動存檔不變，重要進度請先匯出。"}
+            </p>
+            <div className="button-row">
+              <button
+                autoFocus
+                onClick={() => {
+                  setRestart(false);
+                  choose("");
+                }}
+              >
+                取消
+              </button>
+              <button onClick={() => (game ? home() : start(pendingLord))}>
+                {game ? "儲存並返回" : "保留前局並起兵"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+      {restart && !game && !pendingLord && (
         <div className="overlay">
           <section
             className="modal"

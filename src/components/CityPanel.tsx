@@ -1,4 +1,4 @@
-import {tradeBonus} from "./Council";
+import { tradeBonus } from "./Council";
 import type { Action, City, GameState } from "../engine/types";
 import { income } from "../engine/economy";
 import { EnemyApproaches } from "./CityOverview";
@@ -91,7 +91,8 @@ export function CityPanel({
         ))}
       </div>
       <p className="hint">
-        月入：金 {(i.gold+tradeBonus(state,city)).toLocaleString("zh-TW")}{tradeBonus(state,city)>0?"（含盟市）":""} ／ 糧{" "}
+        月入：金 {(i.gold + tradeBonus(state, city)).toLocaleString("zh-TW")}
+        {tradeBonus(state, city) > 0 ? "（含盟市）" : ""} ／ 糧{" "}
         {i.food.toLocaleString("zh-TW")}
         <br />
         軍糧支出：{i.upkeep.toLocaleString("zh-TW")} ／ 月

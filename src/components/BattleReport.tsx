@@ -23,7 +23,7 @@ export function BattleReport({
         aria-labelledby="battle-title"
         className="modal battle-report"
       >
-        <small>前 線 捷 報</small>
+        <small>前 線 戰 報</small>
         <h2 id="battle-title">
           {battle.from} → {battle.to}
         </h2>
@@ -38,8 +38,20 @@ export function BattleReport({
           </button>
         ) : (
           <>
-            <h3 className={battle.won ? "ready" : "danger"}>
-              {battle.won ? "攻城得勝 · 占領成功" : "攻城失利 · 撤回原城"}
+            <h3
+              className={
+                battle.won !== (state?.playerId === battle.defender)
+                  ? "ready"
+                  : "danger"
+              }
+            >
+              {state?.playerId === battle.defender
+                ? battle.won
+                  ? "守城失利 · 城池易主"
+                  : "擊退敵軍 · 守城成功"
+                : battle.won
+                  ? "攻城得勝 · 占領成功"
+                  : "攻城失利 · 撤回原城"}
             </h3>
             <p>
               {battle.commander}率領 {n(battle.sent)} 兵出征
@@ -59,7 +71,7 @@ export function BattleReport({
               </div>
             </div>
             <p>
-              生還 {n(battle.survivors)} 人
+              攻方生還 {n(battle.survivors)} 人
               {battle.won ? `，隨主將進駐${battle.to}。` : "，已返回出發城池。"}
             </p>
             {!!battle.defenseRouted && (
@@ -70,7 +82,8 @@ export function BattleReport({
             {battle.reinforcements?.map((r) => (
               <p key={r.cityId}>
                 援軍：
-                {state?.cities.find((c) => c.id === r.cityId)?.name ?? r.cityId}{" "}
+                {state?.cities.find((c) => c.id === r.cityId)?.name ??
+                  r.cityId}{" "}
                 · {state?.officers.find((o) => o.id === r.officerId)?.name} ·
                 出兵{n(r.sent)}／傷亡{n(r.loss)}／生還{n(r.survivors)}，返回
                 {state?.cities.find((c) => c.id === r.returnedTo)?.name ??

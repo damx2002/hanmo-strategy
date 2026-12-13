@@ -58,7 +58,15 @@ export function validTactical(
     !int(b.occupation, 0, T.occupationTurns)
   )
     return false;
-  if(b.orders!==undefined&&(!record(b.orders)||typeof b.orders.attacker!=="boolean"||typeof b.orders.defender!=="boolean"||!b.officerIds||s.scenarioId==="legacy"))return false;
+  if (
+    b.orders !== undefined &&
+    (!record(b.orders) ||
+      typeof b.orders.attacker !== "boolean" ||
+      typeof b.orders.defender !== "boolean" ||
+      !b.officerIds ||
+      s.scenarioId === "legacy")
+  )
+    return false;
   const expected = createBattle(
     { ...s, seed: b.id, version: b.officerIds ? 3 : 2 },
     {
@@ -67,7 +75,8 @@ export function validTactical(
       officerId: o.id,
       troops: b.sent,
       officerIds: b.officerIds,
-    },b.orders!==undefined,
+    },
+    b.orders !== undefined,
   );
   if (
     b.playerSide !== undefined &&

@@ -1,5 +1,8 @@
-import {buildWorks} from "../realm";
-import {orderedCities} from "../strategy";
+import { convoy } from "../convoy";
+import { siege } from "../siege";
+import { decide } from "../petitions";
+import { buildWorks } from "../realm";
+import { orderedCities } from "../strategy";
 import type { GameState } from "../types";
 import { executeDelegatedCities } from "../delegation/execute";
 import { planAI } from "../aiPlan";
@@ -63,8 +66,7 @@ export function advanceMonthResolution(
       continue;
     }
     const actor = r.factions[r.factionIndex];
-    if (!r.cityIds.length)
-      r.cityIds = orderedCities(s,actor);
+    if (!r.cityIds.length) r.cityIds = orderedCities(s, actor);
     if (
       !s.factions.some((f) => f.id === actor && f.active) ||
       r.cityIndex >= r.cityIds.length
@@ -112,7 +114,7 @@ export function advanceMonthResolution(
             targetId: target.id,
             officerId: action.officerId,
             troops: action.troops,
-            ...(action.officerIds ? {officerIds: action.officerIds} : {}),
+            ...(action.officerIds ? { officerIds: action.officerIds } : {}),
           },
           attackerId: actor,
           reinforcements: [],
@@ -125,7 +127,11 @@ export function advanceMonthResolution(
       }
     }
     let result;
-    if(action.type==="works")result=buildWorks(s,id,action.work,actor);
+    if (action.type === "convoy") result = convoy(s, action, actor);
+    else if (action.type === "siege") result = siege(s, action, actor);
+    else if (action.type === "petition") result = decide(s, action, actor);
+    else if (action.type === "works")
+      result = buildWorks(s, id, action.work, actor);
     else if (["search", "hire", "reward", "appoint"].includes(action.type)) {
       r.governed = true;
       result = personnelDispatch(

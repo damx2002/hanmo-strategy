@@ -1,4 +1,4 @@
-import {skillBook} from "../engine/realm";
+import { skillBook } from "../engine/realm";
 import type { Officer } from "../engine/types";
 export function OfficerPanel({
   officers,
@@ -28,7 +28,15 @@ export function OfficerPanel({
               <td>
                 <span className="officer-seal">{o.name[0]}</span>
                 {o.name}
-                <small className="officer-traits">{o.traits?.join("／")}{o.id.startsWith("h-")&&skillBook[o.name]&&<span className="ability">{skillBook[o.name].join(" · ")}</span>}{o.merit?"　功 "+o.merit+"/12":""}</small>
+                <small className="officer-traits">
+                  {o.traits?.join("／")}
+                  {o.id.startsWith("h-") && skillBook[o.name] && (
+                    <span className="ability">
+                      {skillBook[o.name].join(" · ")}
+                    </span>
+                  )}
+                  {o.merit ? "　功 " + o.merit + "/12" : ""}
+                </small>
               </td>
               <td>{o.leadership}</td>
               <td>{o.strength}</td>

@@ -51,6 +51,10 @@ export function ActionPanel({
     target = targets.find((c) => c.id === targetId);
   const military = type === "attack" || type === "transfer";
   const maxTroops = Math.max(0, city.troops - B.guard);
+  useEffect(() => {
+    setTroops((n) => Math.min(n, maxTroops));
+    setFood((n) => Math.min(n, city.food));
+  }, [maxTroops, city.food]);
   const reason = locked
     ? "月份結算中"
     : type === "attack" &&
@@ -330,7 +334,10 @@ export function ActionPanel({
                 : "—"}
               ：1。
             </p>
-            <p className="hint">變動範圍 ±6%，戰敗仍會損兵。確認後不可撤回。</p>
+            <p className="hint">
+              委任依戰力及 ±6%
+              變動結算。親征改採戰棋，地形、士氣和站位都會改變勝負。確認後扣除兵糧。
+            </p>
             <div className="button-row">
               <button autoFocus onClick={() => setConfirm(false)}>
                 取消

@@ -1,4 +1,4 @@
-import {eligible,modern,works} from "./realm";
+import { eligible, modern, works } from "./realm";
 import type { GameState } from "./types";
 import { scenarioTemplate, scenarioIds } from "../data/scenarios";
 import { B } from "./balance";
@@ -7,7 +7,11 @@ import { validResolution } from "./resolution/validate";
 import { validDelegation } from "./delegation/validate";
 import { validTactical } from "./tactical/validate";
 // Preview and production can share the same github.io origin.
-const ns = typeof import.meta.env !== "undefined" && import.meta.env.VITE_HANMO_CHANNEL === "preview" ? "hanmo-strategy-preview" : "hanmo-strategy";
+const ns =
+  typeof import.meta.env !== "undefined" &&
+  import.meta.env.VITE_HANMO_CHANNEL === "preview"
+    ? "hanmo-strategy-preview"
+    : "hanmo-strategy";
 export const LEGACY_SAVE_KEY = `${ns}-save-v1`;
 export const V2_SAVE_KEY = `${ns}-save-v2`;
 export const SAVE_KEY = `${ns}-save-v3`;
@@ -30,6 +34,7 @@ function validState(v: unknown): v is GameState {
     !int(v.month, 1, 12) ||
     !int(v.turn, 0, 9999999) ||
     !int(v.seed, 0, 4294967295) ||
+    (v.initialSeed !== undefined && !int(v.initialSeed, 0, 4294967295)) ||
     !["playing", "won", "lost"].includes(String(v.status))
   )
     return false;
@@ -41,10 +46,25 @@ function validState(v: unknown): v is GameState {
   const world = scenarioTemplate(
     v.version === 3 ? String(v.scenarioId) : "legacy",
   );
-  if (modern(v as unknown as GameState) && Array.isArray(v.officers)){
-   const extra=eligible(String(v.scenarioId),Number(v.year));
-   for(const h of extra) if(v.officers.some(o=>record(o)&&o.id===h.id&&o.availableFrom===h.from))
-     world.officers.push({...h,leadership:1,strength:1,intelligence:1,politics:1,charm:1,factionId:null,cityId:null,acted:false});
+  if (modern(v as unknown as GameState) && Array.isArray(v.officers)) {
+    const extra = eligible(String(v.scenarioId), Number(v.year));
+    for (const h of extra)
+      if (
+        v.officers.some(
+          (o) => record(o) && o.id === h.id && o.availableFrom === h.from,
+        )
+      )
+        world.officers.push({
+          ...h,
+          leadership: 1,
+          strength: 1,
+          intelligence: 1,
+          politics: 1,
+          charm: 1,
+          factionId: null,
+          cityId: null,
+          acted: false,
+        });
   }
   const ids = world.factions.map((f) => f.id);
   if (!ids.includes(String(v.playerId))) return false;
@@ -121,6 +141,8 @@ function validState(v: unknown): v is GameState {
           (f) =>
             record(f) &&
             f.id === id &&
+            (f.lastPetition === undefined ||
+              int(f.lastPetition, 0, Math.floor(Number(v.turn) / 6))) &&
             typeof f.name === "string" &&
             typeof f.color === "string" &&
             typeof f.motto === "string" &&
@@ -153,12 +175,27 @@ function validState(v: unknown): v is GameState {
   )
     return false;
   const state = v as unknown as GameState;
-  if(state.chronicle!==undefined&&(!record(state.chronicle)||!["attacks","captures","defenses","held","losses","peak"].every(k=>int((state.chronicle as unknown as Record<string,unknown>)[k],0,Number.MAX_SAFE_INTEGER))||state.chronicle.captures>state.chronicle.attacks||state.chronicle.held>state.chronicle.defenses||state.chronicle.peak>cities.length))return false;
+  if (
+    state.chronicle !== undefined &&
+    (!record(state.chronicle) ||
+      !["attacks", "captures", "defenses", "held", "losses", "peak"].every(
+        (k) =>
+          int(
+            (state.chronicle as unknown as Record<string, unknown>)[k],
+            0,
+            Number.MAX_SAFE_INTEGER,
+          ),
+      ) ||
+      state.chronicle.captures > state.chronicle.attacks ||
+      state.chronicle.held > state.chronicle.defenses ||
+      state.chronicle.peak > cities.length)
+  )
+    return false;
   if (!validDelegation(v.delegation, state)) return false;
   if (
     !state.officers.every(
       (o) =>
-        (o.merit===undefined||int(o.merit,0,12)) &&
+        (o.merit === undefined || int(o.merit, 0, 12)) &&
         (o.loyalty === undefined || int(o.loyalty, 0, 100)) &&
         (o.discovered === undefined || typeof o.discovered === "boolean") &&
         (o.retired === undefined || typeof o.retired === "boolean") &&
@@ -174,7 +211,11 @@ function validState(v: unknown): v is GameState {
   if (
     !state.cities.every(
       (c) =>
-        ((c.work===undefined&&c.rebuildTurn===undefined)||(typeof c.work==="string"&&Object.hasOwn(works,c.work)&&int(c.rebuildTurn,0,state.turn+6))) &&
+        (c.siegeTurn === undefined || int(c.siegeTurn, 0, state.turn)) &&
+        ((c.work === undefined && c.rebuildTurn === undefined) ||
+          (typeof c.work === "string" &&
+            Object.hasOwn(works, c.work) &&
+            int(c.rebuildTurn, 0, state.turn + 6))) &&
         (c.scale === undefined || int(c.scale, 1, 3)) &&
         (c.governorId === undefined ||
           state.officers.some(
@@ -358,12 +399,20 @@ export function exportSave(): string {
 
 /** One-time, explicit recovery of a previously installed /preview/ game. */
 export function hasPreviewSave(): boolean {
-  try { return localStorage.getItem(PREVIEW_SAVE_KEY) !== null; } catch { return false; }
+  try {
+    return localStorage.getItem(PREVIEW_SAVE_KEY) !== null;
+  } catch {
+    return false;
+  }
 }
-export function restorePreviewSave(): { state: GameState | null; error: string } {
+export function restorePreviewSave(): {
+  state: GameState | null;
+  error: string;
+} {
   try {
     const raw = localStorage.getItem(PREVIEW_SAVE_KEY);
-    if (raw === null || JSON.parse(raw).version !== 3) throw Error("preview missing");
+    if (raw === null || JSON.parse(raw).version !== 3)
+      throw Error("preview missing");
     const state = deserialize(raw);
     const current = localStorage.getItem(SAVE_KEY);
     const backupKey = SAVE_KEY + "-preview-recovery-backup";
@@ -373,7 +422,11 @@ export function restorePreviewSave(): { state: GameState | null; error: string }
     localStorage.setItem(SAVE_KEY, serialize(state));
     return { state, error: "" };
   } catch {
-    return { state: null, error: "無法恢復預覽版進度：資料不存在、已損壞或儲存空間不足。原正式版存檔未主動刪除。" };
+    return {
+      state: null,
+      error:
+        "無法恢復預覽版進度：資料不存在、已損壞或儲存空間不足。原正式版存檔未主動刪除。",
+    };
   }
 }
 
@@ -399,25 +452,39 @@ export function restoreV2Backup(): { state: GameState | null; error: string } {
 }
 
 /** Import only an explicitly chosen JSON backup; protect current channel's save first. */
-export function importSaveBackup(raw: string): { state: GameState | null; error: string } {
+export function importSaveBackup(raw: string): {
+  state: GameState | null;
+  error: string;
+} {
   try {
     const data: unknown = JSON.parse(raw);
     if (!record(data)) throw Error("invalid backup");
     let state: GameState | null = null;
-    for (const [field, version] of [["v3", 3], ["v2", 2], ["v1", 1], ["previewV3", 3]] as const) {
+    for (const [field, version] of [
+      ["v3", 3],
+      ["v2", 2],
+      ["v1", 1],
+      ["previewV3", 3],
+    ] as const) {
       const value = data[field];
       if (typeof value !== "string" || !value) continue;
       const object: unknown = JSON.parse(value);
-      if (!record(object) || object.version !== version) throw Error("incorrect version");
+      if (!record(object) || object.version !== version)
+        throw Error("incorrect version");
       state = upgradeToV3(deserialize(value));
       break;
     }
     if (!state) throw Error("no usable backup");
     const previous = localStorage.getItem(SAVE_KEY);
-    if (previous !== null) localStorage.setItem(SAVE_KEY + "-import-backup", previous);
+    if (previous !== null)
+      localStorage.setItem(SAVE_KEY + "-import-backup", previous);
     localStorage.setItem(SAVE_KEY, serialize(state));
     return { state, error: "" };
   } catch {
-    return { state: null, error: "匯入失敗：檔案格式／存檔資料不合法或空間不足。原進度不會主動刪除。" };
+    return {
+      state: null,
+      error:
+        "匯入失敗：檔案格式／存檔資料不合法或空間不足。原進度不會主動刪除。",
+    };
   }
 }

@@ -85,7 +85,9 @@ export function completeTactical(s: GameState, id: number): ActionResult {
       defenseAfter: Math.floor((b.defense * b.gate.hp) / b.gate.maxHp),
     },
   );
-  if(state.chronicle&&b.defenderId===s.playerId)state.chronicle.losses+=b.defendersInitial-defenders-state.battles[0].defenseLoss;
+  if (state.chronicle && b.defenderId === s.playerId)
+    state.chronicle.losses +=
+      b.defendersInitial - defenders - state.battles[0].defenseLoss;
   state.battles[0].defenseLoss = b.defendersInitial - defenders;
   if (b.reinforcements?.length) {
     state.battles[0].reinforcements = reinforcementSurvivors.map(

@@ -6,6 +6,7 @@ export interface Faction {
   color: string;
   motto: string;
   active: boolean;
+  lastPetition?: number;
 }
 export interface Officer {
   id: string;
@@ -45,6 +46,7 @@ export interface City {
   actions: number;
   governorId?: string;
   work?: import("./realm").Work;
+  siegeTurn?: number;
   rebuildTurn?: number;
   scale?: number;
 }
@@ -93,10 +95,18 @@ export interface GameState {
   cities: City[];
   officers: Officer[];
   factions: Faction[];
+  initialSeed?: number;
   seed: number;
   events: string[];
   battles: Battle[];
-  chronicle?: {attacks:number; captures:number; defenses:number; held:number; losses:number; peak:number};
+  chronicle?: {
+    attacks: number;
+    captures: number;
+    defenses: number;
+    held: number;
+    losses: number;
+    peak: number;
+  };
   status: "playing" | "won" | "lost";
 }
 export type Domestic =

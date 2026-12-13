@@ -46,7 +46,7 @@ export interface CombatFeedback {
   text: string;
 }
 export interface TacticalState {
-  orders?: Record<Side,boolean>;
+  orders?: Record<Side, boolean>;
   playerSide?: Side;
   officerIds?: string[];
   defenseId?: string;
@@ -87,7 +87,7 @@ export type TacticalAction =
   | { type: "move"; unitId: string; x: number; y: number }
   | { type: "attack" | "fire"; unitId: string; targetId: string }
   | { type: "gate"; unitId: string }
-  | {type:"rally";unitId:string}
+  | { type: "rally"; unitId: string }
   | { type: "wait"; unitId: string }
   | { type: "endPhase" }
   | { type: "retreat" };
